@@ -1,0 +1,592 @@
+<title>Vertrags-Wächter</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: ein Geld-Werkzeug im Kompass-Dark-Stil
+   IDEA ein Kontoauszug-Terminal, das Fristen wie Kurse überwacht
+   PICTURE Kosten-Kacheln, Balken nach Bereich und ein 12-Monats-Abbuchungsdiagramm
+   COLOUR fast schwarzer Grund, helle Schrift, eine Akzentfarbe je Bereich, Rot/Gold/Grün für Fristen
+   TYPE JetBrains Mono für Überschriften und Zahlen + Inter für Text
+   LAYOUT PC: Seitenleiste mit Suche + Bento-Raster; Handy: Kopfzeile, Kacheln untereinander, Leiste unten */
+:root{color-scheme:dark;--bg:#0a0e15;--panel:#111722;--panel2:#172031;--line:#222c3d;--ink:#e6edf6;--mute:#8d9ab0;--cyan:#22d3ee;--blue:#60a5fa;--gold:#fbbf24;--orange:#fb923c;--pink:#f472b6;--green:#34d399;--violet:#a78bfa;--grey:#94a3b8;--red:#f87171;--paper:#f8fafc;--paperInk:#111;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+:root[data-theme=light]{color-scheme:light;--bg:#f2f4f8;--panel:#ffffff;--panel2:#eaeef4;--line:#d5dbe5;--ink:#0f172a;--mute:#4f5d73;--cyan:#0e7490;--blue:#1d4ed8;--gold:#a16207;--orange:#c2410c;--pink:#be185d;--green:#047857;--violet:#6d28d9;--grey:#64748b;--red:#b91c1c}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]):not([data-theme=light]){color-scheme:light;--bg:#f2f4f8;--panel:#ffffff;--panel2:#eaeef4;--line:#d5dbe5;--ink:#0f172a;--mute:#4f5d73;--cyan:#0e7490;--blue:#1d4ed8;--gold:#a16207;--orange:#c2410c;--pink:#be185d;--green:#047857;--violet:#6d28d9;--grey:#64748b;--red:#b91c1c}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--mono);letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(24px,4vw,34px)}
+h2{font-size:20px;margin-bottom:12px}
+h3{font-size:16px}
+p{margin:0 0 10px}
+a{color:var(--cyan)}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;justify-content:space-between;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top,0px)) max(4vw,16px,env(safe-area-inset-right,0px)) 10px max(4vw,16px,env(safe-area-inset-left,0px))}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-weight:800;font-size:18px}
+.brand svg{width:28px;height:28px;color:var(--cyan)}
+.theme{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.theme button{background:none;border:0;padding:6px 8px;min-width:36px;font-family:system-ui,sans-serif;cursor:pointer;font-size:14px;color:var(--mute);min-height:36px}
+.theme button[aria-pressed=true]{background:var(--panel2);color:var(--ink)}
+.shell{display:grid;grid-template-columns:minmax(0,1fr)}
+.side{display:none}
+main{padding:20px max(4vw,16px,env(safe-area-inset-right,0px)) calc(96px + env(safe-area-inset-bottom,0px)) max(4vw,16px,env(safe-area-inset-left,0px));max-width:1240px;width:100%}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.nav button{background:none;border:0;padding:8px 2px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--mute);cursor:pointer;min-height:54px}
+.nav button svg{width:22px;height:22px}
+.nav button[aria-current=true]{color:var(--cyan)}
+@media(min-width:900px){.shell{grid-template-columns:250px minmax(0,1fr)}.side{display:block;position:sticky;top:60px;align-self:start;height:calc(100vh - 60px);overflow:auto;border-right:1px solid var(--line);padding:18px 14px}.nav{display:none}main{padding-bottom:48px}
+.side .nav2 button{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-radius:10px;padding:10px 12px;cursor:pointer;color:var(--mute);font-size:15px;text-align:left}
+.side .nav2 button svg{width:20px;height:20px}
+.side .nav2 button[aria-current=true]{background:var(--panel2);color:var(--ink)}}
+.side input{width:100%;margin-bottom:14px}
+.hits{margin:-6px 0 14px;display:grid;gap:4px}
+.hits button{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;text-align:left;cursor:pointer;font-size:14px}
+.view[hidden]{display:none}
+.head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;margin-bottom:18px}
+.head p{color:var(--mute);margin:6px 0 0}
+.bento{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin-bottom:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.k-label{color:var(--mute);font-size:14px;margin-bottom:6px}
+.k-big{font-family:var(--mono);font-weight:800;font-size:clamp(28px,5vw,40px);letter-spacing:-.03em;line-height:1;white-space:nowrap}
+.k-sub{color:var(--mute);font-size:14px;margin-top:8px}
+.k4{grid-template-columns:minmax(0,1fr)}
+@media(min-width:600px){.k4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1150px){.k4.four{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-bottom:14px}
+@media(min-width:1100px){.grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.alert{border-color:color-mix(in srgb,var(--red) 55%,var(--line));background:color-mix(in srgb,var(--red) 9%,var(--panel))}
+.alert ul{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:6px}
+.alert li button{background:none;border:0;padding:0;color:inherit;cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:3px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{background:none;border:0;padding:6px 12px;cursor:pointer;color:var(--mute);font-size:14px;min-height:36px}
+.seg button[aria-pressed=true]{background:var(--panel2);color:var(--ink)}
+.cardhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.cardhead h2{margin:0}
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.bar .t{height:22px;background:var(--panel2);border-radius:6px;overflow:hidden}
+.bar .t i{display:block;height:100%;border-radius:6px}
+.bar b{font-family:var(--mono);white-space:nowrap;font-size:14px}
+.cols{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;height:210px;align-items:end;padding-top:22px}
+.col{display:flex;flex-direction:column;justify-content:flex-end;height:100%;position:relative}
+.col i{display:block}
+.col i:first-child{border-radius:4px 4px 0 0}
+.col .v{position:absolute;left:50%;transform:translateX(-50%);font-size:11px;font-family:var(--mono);white-space:nowrap;color:var(--mute)}
+.mon{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;font-size:12px;color:var(--mute);text-align:center;margin-top:6px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin-top:12px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:6px}
+.note{font-size:14px;color:var(--mute)}
+.list{display:grid;gap:10px}
+.item{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:14px;padding:12px 14px}
+.ico{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c)}
+.ico svg{width:24px;height:24px}
+.item h3{font-family:Inter,sans-serif;font-weight:700;letter-spacing:0;font-size:16px}
+.item .meta{color:var(--mute);font-size:14px}
+.item .money{text-align:right;font-family:var(--mono);font-weight:700;white-space:nowrap}
+.item .money small{display:block;font-weight:500;color:var(--mute);font-family:Inter,sans-serif;font-size:13px}
+.item .acts{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600;background:color-mix(in srgb,var(--pc) 15%,transparent);color:var(--pc);white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:9px 14px;cursor:pointer;min-height:42px;font-weight:600;font-size:15px;text-decoration:none;color:var(--ink)}
+.btn:hover{border-color:var(--mute)}
+.btn:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.btn.pri{background:var(--cyan);border-color:var(--cyan);color:var(--bg)}
+.btn.dan{color:var(--red)}
+.btn.sm{min-height:34px;padding:5px 10px;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 12px;cursor:pointer;font-size:14px;color:var(--mute)}
+.chip[aria-pressed=true]{border-color:var(--cyan);color:var(--ink);background:var(--panel2)}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;width:100%}
+textarea{min-height:84px;resize:vertical}
+label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
+.form .wide{grid-column:1/-1}
+.row{display:flex;gap:8px}
+.check{display:flex;gap:10px;align-items:flex-start;color:var(--ink);font-size:15px}
+.check input{width:20px;height:20px;flex:none;margin-top:2px}
+fieldset{border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 14px}
+legend{font-family:var(--mono);font-weight:700;padding:0 6px}
+.calc{border:1px dashed var(--line);border-radius:14px;padding:14px;background:var(--panel2);font-size:15px}
+.calc dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0}
+.calc dt{color:var(--mute)}
+.calc dd{margin:0;font-weight:600}
+.hint{border-left:4px solid var(--gold);background:color-mix(in srgb,var(--gold) 10%,transparent);padding:10px 12px;border-radius:8px;font-size:15px;margin-top:10px}
+.group{margin-bottom:22px}
+.group h2{display:flex;align-items:center;gap:8px}
+.group h2 .n{font-size:14px;color:var(--mute);font-weight:500}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px}
+.rule{border-top:4px solid var(--c)}
+.rule h3{margin-bottom:8px}
+.rule p,.rule li{font-size:15px}
+.rule ul{margin:0;padding-left:18px}
+.rule .src{font-size:13px;color:var(--mute);margin-top:8px}
+.letterwrap{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+@media(min-width:1100px){.letterwrap{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:start}.paperbox{position:sticky;top:76px}}
+.paper{background:var(--paper);color:var(--paperInk);border-radius:6px;padding:28px 26px;font:14.5px/1.55 Georgia,"Times New Roman",serif;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 1px 0 var(--line);min-height:300px}
+.bar-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;z-index:50;max-width:90vw}
+.empty{text-align:center;padding:30px 16px;color:var(--mute)}
+.fallback textarea{font-family:var(--mono);font-size:13px;min-height:120px;margin:8px 0}
+.demo{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:color-mix(in srgb,var(--cyan) 10%,var(--panel));border:1px solid color-mix(in srgb,var(--cyan) 40%,var(--line));border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:15px}
+@media(max-width:520px){.pill{white-space:normal}.bar{grid-template-columns:84px minmax(0,1fr) auto}.item{grid-template-columns:40px minmax(0,1fr)}.ico{width:40px;height:40px}.item .money{grid-column:2;text-align:left}.cols .v{display:none}.paper{padding:20px 16px;font-size:14px}}
+@media print{body *{visibility:hidden}.paper,.paper *{visibility:visible}.paper{position:absolute;left:0;top:0;width:100%;box-shadow:none;padding:0;background:#fff;color:#000}}
+@media(prefers-reduced-motion:no-preference){.bar .t i,.col i{transition:height .4s,width .4s}}
+</style>
+
+<header class="top">
+  <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6c0 5 3.5 9 8 11 4.5-2 8-6 8-11V5z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>Vertrags-Wächter</div>
+  <div class="theme" role="group" aria-label="Farbschema">
+    <button data-th="dark" title="Dunkel">☾</button><button data-th="light" title="Hell">☀</button><button data-th="auto" title="Automatisch">◐</button>
+  </div>
+</header>
+
+<div class="shell">
+  <aside class="side">
+    <label for="suche">Suche</label>
+    <input id="suche" type="search" placeholder="Vertrag oder Anbieter">
+    <div class="hits" id="hits"></div>
+    <nav class="nav2" id="nav2"></nav>
+  </aside>
+  <main id="main">
+    <section class="view" id="v-uebersicht"></section>
+    <section class="view" id="v-vertraege" hidden></section>
+    <section class="view" id="v-form" hidden></section>
+    <section class="view" id="v-fristen" hidden></section>
+    <section class="view" id="v-kuendigen" hidden></section>
+    <section class="view" id="v-regeln" hidden></section>
+    <section class="view" id="v-daten" hidden></section>
+  </main>
+</div>
+<nav class="nav" id="nav"></nav>
+<div class="toast" id="toast" hidden></div>
+<input type="file" id="importfile" accept=".json,application/json" hidden>
+
+<script>
+{
+const KAT={
+  handy:{n:'Handy',c:'--cyan',p:'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2'},
+  internet:{n:'Internet',c:'--blue',p:'M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01'},
+  strom:{n:'Strom',c:'--gold',p:'M13 2 4 14h7l-1 8 9-12h-7z'},
+  gas:{n:'Gas',c:'--orange',p:'M12 22a7 7 0 0 0 7-7c0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-3 3-5 5-5 8a7 7 0 0 0 7 7z'},
+  streaming:{n:'Streaming',c:'--pink',p:'M3 5h18v12H3zM8 21h8M10 8.5v5l4-2.5z'},
+  fitness:{n:'Fitness',c:'--green',p:'M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12'},
+  versicherung:{n:'Versicherung',c:'--violet',p:'M12 2 4 5v6c0 5 3.5 9 8 11 4.5-2 8-6 8-11V5z'},
+  sonstiges:{n:'Sonstiges',c:'--grey',p:'M6 2h9l5 5v15H6zM14 2v6h6'}
+};
+const VIEWS=[
+  ['uebersicht','Übersicht','M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z'],
+  ['vertraege','Verträge','M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01'],
+  ['fristen','Fristen','M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2'],
+  ['kuendigen','Kündigen','M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4'],
+  ['regeln','Regeln','M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-5a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h6z'],
+  ['daten','Daten','M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3']
+];
+const INT={1:'monatlich',3:'vierteljährlich',6:'halbjährlich',12:'jährlich'};
+const EINH={tage:['Tag','Tage'],wochen:['Woche','Wochen'],monate:['Monat','Monate']};
+const MODI={monat:'Nach der Mindestlaufzeit monatlich kündbar',auto:'Verlängert sich automatisch',jederzeit:'Jederzeit kündbar (keine Mindestlaufzeit)'};
+const KEY='vw-daten-v1';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const svg=(p,w=2)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"><path d="${p}"/></svg>`;
+const eur=new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'});
+const eur0=new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR',maximumFractionDigits:0});
+const MON=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+
+/* ---------- Datum ---------- */
+const heute=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+const parse=s=>{if(!s)return null;const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s);return m?new Date(+m[1],m[2]-1,+m[3]):null};
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const de=d=>d?`${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}.${d.getFullYear()}`:'–';
+const addD=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const addM=(d,n)=>{const y=d.getFullYear(),m=d.getMonth()+n,last=new Date(y,m+1,0).getDate();return new Date(y,m,Math.min(d.getDate(),last))};
+const tageBis=(a,b)=>Math.round((b-a)/864e5);
+const frist=c=>({z:Math.max(0,+c.fristZahl||0),e:c.fristEinheit||'monate'});
+const minusFrist=(d,f)=>f.e==='monate'?addM(d,-f.z):addD(d,-(f.e==='wochen'?7:1)*f.z);
+const plusFrist=(d,f)=>f.e==='monate'?addM(d,f.z):addD(d,(f.e==='wochen'?7:1)*f.z);
+const fristText=f=>f.z===0?'keine Frist':`${f.z} ${EINH[f.e][f.z===1?0:1]}`;
+
+/* ---------- Berechnung ---------- */
+function rechne(c,t=heute()){
+  const start=parse(c.start)||t,min=Math.max(0,+c.min||0),f=frist(c);
+  if(c.gekuendigt){const e=parse(c.endet);return{art:'gekuendigt',ende:e,tage:e?tageBis(t,e):null}}
+  const ersteEnde=min>0?addD(addM(start,min),-1):null;
+  if(c.modus==='auto'){
+    const ext=Math.max(1,+c.ext||12);let k=0,ende=ersteEnde||addD(addM(start,ext),-1),n=min>0?min:ext;
+    while(minusFrist(addD(ende,1),f)<=t&&k<400){k++;n+=ext;ende=addD(addM(start,n),-1)}
+    const letzter=addD(minusFrist(addD(ende,1),f),-1);
+    return{art:'frist',ende,letzter,tage:tageBis(t,letzter),f,verl:k>0||min===0}
+  }
+  if(ersteEnde){const letzter=addD(minusFrist(addD(ersteEnde,1),f),-1);if(letzter>=t)return{art:'frist',ende:ersteEnde,letzter,tage:tageBis(t,letzter),f}}
+  let f2=f;
+  if(c.modus==='monat'&&f.z>0&&plusFrist(t,f)>addM(t,1))f2={z:1,e:'monate'};
+  return{art:'jederzeit',ende:plusFrist(t,f2),f:f2}
+}
+const monat=c=>(+c.betrag||0)/(+c.intervall||1);
+function stufe(c,r){
+  if(r.art==='gekuendigt')return{t:'Gekündigt'+(r.ende?' · endet '+de(r.ende):''),c:'--grey',g:'gekuendigt'};
+  if(r.art==='jederzeit')return{t:'Jederzeit kündbar · Ende frühestens '+de(r.ende),c:'--green',g:'jederzeit'};
+  const w=+c.warn||30;
+  if(r.tage<=7)return{t:(r.tage===0?'Heute':r.tage===1?'Morgen':'Noch '+r.tage+' Tage')+' · kündigen bis '+de(r.letzter),c:'--red',g:'jetzt'};
+  if(r.tage<=w)return{t:'Noch '+r.tage+' Tage · kündigen bis '+de(r.letzter),c:'--gold',g:'bald'};
+  return{t:'Kündigen bis '+de(r.letzter),c:'--mute',g:'spaeter'}
+}
+function gesetzHinweis(c){
+  if(c.modus!=='auto')return'';
+  const s=parse(c.start);
+  if(c.kat==='handy'||c.kat==='internet')return'Handy- und Internetverträge sind nach der Mindestlaufzeit immer monatlich kündbar, auch alte Verträge (Telekommunikationsgesetz, seit 1. Dezember 2021). Tipp: Stelle oben „monatlich kündbar“ ein.';
+  if(c.kat!=='versicherung'&&s&&s>=new Date(2022,2,1))return'Dieser Vertrag wurde nach dem 1. März 2022 geschlossen. Nach dem Gesetz für faire Verbraucherverträge darf er sich nach der Mindestlaufzeit nicht mehr um ein ganzes Jahr verlängern. Er ist dann monatlich kündbar. Tipp: Stelle oben „monatlich kündbar“ ein.';
+  return''
+}
+
+/* ---------- Speicher ---------- */
+let S;
+const uid=()=>Math.random().toString(36).slice(2,10);
+function norm(c){
+  const k=KAT[c.kat]?c.kat:'sonstiges';
+  return{id:String(c.id||uid()),name:String(c.name||'Ohne Namen').slice(0,80),kat:k,anbieter:String(c.anbieter||'').slice(0,80),betrag:Math.max(0,+String(c.betrag).replace(',','.')||0),intervall:[1,3,6,12].includes(+c.intervall)?+c.intervall:1,start:parse(c.start)?c.start:iso(heute()),min:Math.max(0,Math.min(120,+c.min||0)),modus:MODI[c.modus]?c.modus:'monat',ext:Math.max(1,Math.min(60,+c.ext||12)),fristZahl:Math.max(0,Math.min(365,+c.fristZahl||0)),fristEinheit:EINH[c.fristEinheit]?c.fristEinheit:'monate',warn:Math.max(1,Math.min(365,+c.warn||30)),kunde:String(c.kunde||'').slice(0,60),vertragnr:String(c.vertragnr||'').slice(0,60),adresse:String(c.adresse||'').slice(0,300),notiz:String(c.notiz||'').slice(0,500),gekuendigt:!!c.gekuendigt,endet:parse(c.endet)?c.endet:''}
+}
+function beispiele(){
+  const t=heute(),D=(m,d=0)=>iso(addD(addM(t,m),d));
+  return[
+    {name:'Mobilfunk Allnet',kat:'handy',anbieter:'Beispiel Mobil GmbH',betrag:19.99,intervall:1,start:D(-20),min:24,modus:'monat',fristZahl:1,fristEinheit:'monate',kunde:'M-482913',adresse:'Beispiel Mobil GmbH\nKundenservice\nPostfach 10 20 30\n12345 Musterstadt'},
+    {name:'DSL 100',kat:'internet',anbieter:'Netz Beispiel AG',betrag:39.99,intervall:1,start:D(-30),min:24,modus:'monat',fristZahl:1,fristEinheit:'monate',kunde:'K-77120'},
+    {name:'Ökostrom',kat:'strom',anbieter:'Stadtwerke Beispiel',betrag:92,intervall:1,start:D(-8),min:12,modus:'monat',fristZahl:1,fristEinheit:'monate',kunde:'S-300441',notiz:'Abschlag, Jahresabrechnung im Frühjahr'},
+    {name:'Erdgas',kat:'gas',anbieter:'Stadtwerke Beispiel',betrag:74,intervall:1,start:D(-14),min:12,modus:'monat',fristZahl:1,fristEinheit:'monate'},
+    {name:'Video-Streaming',kat:'streaming',anbieter:'Beispiel Flix',betrag:13.99,intervall:1,start:D(-40),min:0,modus:'jederzeit',fristZahl:0,fristEinheit:'tage'},
+    {name:'Musik-Streaming',kat:'streaming',anbieter:'Beispiel Musik',betrag:10.99,intervall:1,start:D(-26),min:0,modus:'jederzeit',fristZahl:0,fristEinheit:'tage'},
+    {name:'Fitnessstudio',kat:'fitness',anbieter:'Beispiel Fit',betrag:34.9,intervall:1,start:D(-23,5),min:24,modus:'monat',fristZahl:1,fristEinheit:'monate',warn:30,kunde:'F-1029'},
+    {name:'Privathaftpflicht',kat:'versicherung',anbieter:'Beispiel Versicherung',betrag:64.8,intervall:12,start:D(-33,15),min:12,modus:'auto',ext:12,fristZahl:3,fristEinheit:'monate',warn:45},
+    {name:'Kfz-Versicherung',kat:'versicherung',anbieter:'Beispiel Auto-Versicherung',betrag:486,intervall:12,start:(t.getFullYear()-2)+'-01-01',min:12,modus:'auto',ext:12,fristZahl:1,fristEinheit:'monate',warn:30,notiz:'Stichtag: 30. November'},
+    {name:'Hausrat',kat:'versicherung',anbieter:'Beispiel Versicherung',betrag:7.5,intervall:1,start:D(-50),min:12,modus:'auto',ext:12,fristZahl:3,fristEinheit:'monate'}
+  ].map(norm)
+}
+function laden(){
+  try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&Array.isArray(j.vertraege)){j.vertraege=j.vertraege.map(norm);j.absender=j.absender||{};return j}}catch(e){}
+  return{v:1,vertraege:beispiele(),absender:{},beispiel:true,letzterExport:null}
+}
+function speichern(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+S=laden();
+
+/* ---------- Theme ---------- */
+function setTheme(m){
+  if(m==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',m);
+  document.querySelectorAll('[data-th]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.th===m));
+  try{localStorage.setItem('vw-theme',m)}catch(e){}
+}
+let th='dark';try{th=localStorage.getItem('vw-theme')||'dark'}catch(e){}
+setTheme(th);
+document.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>setTheme(b.dataset.th));
+
+/* ---------- Toast ---------- */
+let tt;function toast(m){const el=$('#toast');el.textContent=m;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,2600)}
+
+/* ---------- Navigation ---------- */
+let aktiv='uebersicht',editId=null,kFilter='alle',kSuche='',kVertrag='';
+function navHtml(){return VIEWS.map(v=>`<button data-go="${v[0]}" aria-current="${aktiv===v[0]||(aktiv==='form'&&v[0]==='vertraege')}">${svg(v[2])}<span>${v[1]}</span></button>`).join('')}
+function go(v,push=true){
+  aktiv=v;document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
+  $('#nav').innerHTML=navHtml();$('#nav2').innerHTML=navHtml();
+  render();window.scrollTo(0,0);
+  if(push&&v!=='form'){try{history.replaceState(null,'','#'+v)}catch(e){}}
+}
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);return}
+  const a=e.target.closest('[data-act]');if(!a)return;
+  const id=a.dataset.id,act=a.dataset.act;
+  if(act==='neu'){editId=null;go('form')}
+  if(act==='edit'){editId=id;go('form')}
+  if(act==='kuend'){kVertrag=id;go('kuendigen')}
+  if(act==='gekuendigt'){const c=S.vertraege.find(x=>x.id===id);if(c){const r=rechne(c);c.gekuendigt=true;c.endet=iso(r.ende||heute());speichern();render();toast('Als gekündigt markiert')}}
+  if(act==='reaktiv'){const c=S.vertraege.find(x=>x.id===id);if(c){c.gekuendigt=false;c.endet='';speichern();render()}}
+});
+function render(){
+  ({uebersicht:rUeb,vertraege:rVer,form:rForm,fristen:rFri,kuendigen:rKue,regeln:rReg,daten:rDat})[aktiv]()
+}
+
+/* ---------- Übersicht ---------- */
+function aktive(){return S.vertraege.filter(c=>!c.gekuendigt||(parse(c.endet)&&parse(c.endet)>=heute()))}
+function rUeb(){
+  const A=aktive(),mon=A.reduce((s,c)=>s+monat(c),0);
+  const mitR=S.vertraege.map(c=>({c,r:rechne(c)}));
+  const fr=mitR.filter(x=>x.r.art==='frist').sort((a,b)=>a.r.tage-b.r.tage);
+  const warn=fr.filter(x=>x.r.tage<=(+x.c.warn||30));
+  const naechste=fr[0];
+  const jederzeit=mitR.filter(x=>x.r.art==='jederzeit').length;
+  let html=`<div class="head"><div><h1>Deine Verträge auf einen Blick</h1><p>Stand: ${de(heute())} · ${A.length} aktive Verträge</p></div><button class="btn pri" data-act="neu">+ Vertrag eintragen</button></div>`;
+  if(S.beispiel)html+=`<div class="demo"><span>Das sind <b>Beispieldaten</b>, damit du siehst, wie die App arbeitet.</span><button class="btn sm" id="bspweg">Beispiele löschen und selbst starten</button></div>`;
+  if(warn.length)html+=`<div class="card alert" style="margin-bottom:14px"><h2 style="margin:0">${warn.length===1?'1 Frist läuft bald ab':warn.length+' Fristen laufen bald ab'}</h2><ul>${warn.map(x=>`<li><button data-act="kuend" data-id="${x.c.id}">${esc(x.c.name)}</button> – kündigen bis <b>${de(x.r.letzter)}</b> (noch ${x.r.tage} ${x.r.tage===1?'Tag':'Tage'})</li>`).join('')}</ul></div>`;
+  html+=`<div class="bento k4 four">
+    <div class="card"><div class="k-label">Kosten pro Monat</div><div class="k-big" style="color:var(--cyan)">${eur.format(mon)}</div><div class="k-sub">Jahresbeiträge anteilig umgerechnet</div></div>
+    <div class="card"><div class="k-label">Kosten pro Jahr</div><div class="k-big">${eur0.format(mon*12)}</div><div class="k-sub">≈ ${eur.format(mon*12/365)} pro Tag</div></div>
+    <div class="card"><div class="k-label">Nächste Kündigungsfrist</div>${naechste?`<div class="k-big" style="font-size:clamp(22px,3.4vw,28px);white-space:normal;color:var(${stufe(naechste.c,naechste.r).c==='--mute'?'--ink':stufe(naechste.c,naechste.r).c})">${de(naechste.r.letzter)}</div><div class="k-sub">${esc(naechste.c.name)} · noch ${naechste.r.tage} Tage</div>`:'<div class="k-sub">Keine feste Frist</div>'}</div>
+    <div class="card"><div class="k-label">Jederzeit kündbar</div><div class="k-big" style="color:var(--green)">${jederzeit}</div><div class="k-sub">Verträge ohne Bindung, Kündigung mit kurzer Frist</div></div>
+  </div>`;
+  // Kategorien
+  const kat={};A.forEach(c=>kat[c.kat]=(kat[c.kat]||0)+monat(c));
+  const ks=Object.entries(kat).sort((a,b)=>b[1]-a[1]);const max=ks.length?ks[0][1]:1;
+  const f=S.ansicht==='jahr'?12:1;
+  // 12 Monate
+  const t=heute(),m0=new Date(t.getFullYear(),t.getMonth(),1),cols=[];
+  for(let i=0;i<12;i++){const m=addM(m0,i),seg={};A.forEach(c=>{const s=parse(c.start);if(!s)return;const diff=(m.getFullYear()-s.getFullYear())*12+m.getMonth()-s.getMonth();if(diff<0)return;if(c.gekuendigt&&parse(c.endet)&&m>parse(c.endet))return;if(diff%c.intervall===0)seg[c.kat]=(seg[c.kat]||0)+c.betrag});cols.push({m,seg,sum:Object.values(seg).reduce((a,b)=>a+b,0)})}
+  const cmax=Math.max(1,...cols.map(x=>x.sum)),spitze=cols.reduce((a,b)=>b.sum>a.sum?b:a,cols[0]);
+  const order=ks.map(k=>k[0]);
+  html+=`<div class="grid2">
+   <div class="card"><div class="cardhead"><h2>${ks.length?esc(KAT[ks[0][0]].n)+' kostet am meisten':'Kosten nach Bereich'}</h2><div class="seg"><button data-ans="monat" aria-pressed="${f===1}">Monat</button><button data-ans="jahr" aria-pressed="${f===12}">Jahr</button></div></div>
+   <div class="bars">${ks.map(([k,v])=>`<div class="bar"><span>${KAT[k].n}</span><div class="t"><i style="width:${(v/max*100).toFixed(1)}%;background:var(${KAT[k].c})"></i></div><b>${(f===12?eur0:eur).format(v*f)}</b></div>`).join('')||'<p class="note">Noch keine Verträge.</p>'}</div>
+   ${mon?`<p class="note" style="margin-top:12px">Anteil am Ganzen: ${ks.slice(0,3).map(([k,v])=>`${KAT[k].n} ${Math.round(v/mon*100)} %`).join(' · ')}</p>`:''}</div>
+   <div class="card"><div class="cardhead"><h2>Abbuchungen in den nächsten 12 Monaten</h2><span class="note">in €</span></div>
+   <div class="cols">${cols.map(x=>`<div class="col" title="${MON[x.m.getMonth()]}: ${eur.format(x.sum)}">${order.filter(k=>x.seg[k]).map(k=>`<i style="height:${(x.seg[k]/cmax*100).toFixed(2)}%;background:var(${KAT[k].c})"></i>`).join('')}<span class="v" style="bottom:calc(${(x.sum/cmax*100).toFixed(2)}% + 4px)">${x.sum?Math.round(x.sum).toLocaleString('de-DE'):''}</span></div>`).join('')}</div>
+   <div class="mon">${cols.map(x=>`<span>${MON[x.m.getMonth()]}</span>`).join('')}</div>
+   <div class="legend">${order.map(k=>`<span style="--c:var(${KAT[k].c})">${KAT[k].n}</span>`).join('')}</div>
+   ${spitze&&spitze.sum?`<p class="note" style="margin-top:10px">Teuerster Monat: <b>${MON[spitze.m.getMonth()]} ${spitze.m.getFullYear()}</b> mit ${eur.format(spitze.sum)} – dort fallen Jahresbeiträge an. Lege dafür etwas zur Seite.</p>`:''}</div>
+  </div>`;
+  const top=[...A].sort((a,b)=>monat(b)-monat(a)).slice(0,5);
+  html+=`<div class="card"><h2>Größte Posten</h2><div class="bars">${top.map(c=>`<div class="bar"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.name)}</span><div class="t"><i style="width:${(monat(c)/monat(top[0])*100).toFixed(1)}%;background:var(${KAT[c.kat].c})"></i></div><b>${eur.format(monat(c))}/M.</b></div>`).join('')}</div></div>`;
+  const tage=S.letzterExport?tageBis(parse(S.letzterExport)||heute(),heute()):null;
+  if(!S.beispiel&&S.vertraege.length&&(tage===null||tage>30))html+=`<p class="note" style="margin-top:14px">Sicherung: ${tage===null?'Du hast noch nie exportiert.':'Letzter Export vor '+tage+' Tagen.'} <a href="#daten" data-go="daten">Jetzt sichern</a></p>`;
+  $('#v-uebersicht').innerHTML=html;
+  document.querySelectorAll('[data-ans]').forEach(b=>b.onclick=()=>{S.ansicht=b.dataset.ans;speichern();rUeb()});
+  const bw=$('#bspweg');if(bw)bw.onclick=()=>{S.vertraege=[];S.beispiel=false;speichern();go('vertraege');toast('Beispiele gelöscht – trage jetzt deinen ersten Vertrag ein')};
+}
+
+/* ---------- Vertragsliste ---------- */
+function itemHtml(c){
+  const r=rechne(c),s=stufe(c,r),K=KAT[c.kat];
+  return`<div class="item" style="--c:var(${K.c})"><div class="ico">${svg(K.p)}</div>
+  <div><h3>${esc(c.name)}</h3><div class="meta">${esc(c.anbieter||K.n)}</div></div>
+  <div class="money">${eur.format(c.betrag)}<small>${INT[c.intervall]}${c.intervall>1?' · '+eur.format(monat(c))+'/M.':''}</small></div>
+  <div class="acts"><span class="pill" style="--pc:var(${s.c})">${esc(s.t)}</span>
+  <button class="btn sm" data-act="edit" data-id="${c.id}">Bearbeiten</button>
+  ${c.gekuendigt?`<button class="btn sm" data-act="reaktiv" data-id="${c.id}">Doch nicht gekündigt</button>`:`<button class="btn sm" data-act="kuend" data-id="${c.id}">Kündigung schreiben</button>`}</div></div>`
+}
+function rVer(){
+  const q=kSuche.toLowerCase();
+  const L=S.vertraege.filter(c=>(kFilter==='alle'||c.kat===kFilter)&&(!q||(c.name+' '+c.anbieter+' '+c.kunde).toLowerCase().includes(q))).sort((a,b)=>monat(b)-monat(a));
+  const ks=[...new Set(S.vertraege.map(c=>c.kat))];
+  $('#v-vertraege').innerHTML=`<div class="head"><div><h1>Verträge</h1><p>${S.vertraege.length} eingetragen · ${eur.format(L.reduce((s,c)=>s+(c.gekuendigt?0:monat(c)),0))} pro Monat in dieser Auswahl</p></div><button class="btn pri" data-act="neu">+ Neuer Vertrag</button></div>
+  <label for="vsuche">Suchen</label><input id="vsuche" type="search" placeholder="Name, Anbieter oder Kundennummer" value="${esc(kSuche)}">
+  <div class="chips"><button class="chip" data-f="alle" aria-pressed="${kFilter==='alle'}">Alle</button>${ks.map(k=>`<button class="chip" data-f="${k}" aria-pressed="${kFilter===k}">${KAT[k].n}</button>`).join('')}</div>
+  <div class="list">${L.map(itemHtml).join('')||`<div class="card empty"><p>${S.vertraege.length?'Nichts gefunden.':'Noch keine Verträge. Fang mit dem teuersten an – zum Beispiel Handy oder Strom.'}</p><button class="btn pri" data-act="neu">+ Ersten Vertrag eintragen</button></div>`}</div>`;
+  const i=$('#vsuche');i.oninput=()=>{kSuche=i.value;const p=i.selectionStart;rVer();const j=$('#vsuche');j.focus();j.setSelectionRange(p,p)};
+  document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{kFilter=b.dataset.f;rVer()});
+}
+
+/* ---------- Formular ---------- */
+const VORSCHLAG={handy:{min:24,modus:'monat',fristZahl:1,fristEinheit:'monate'},internet:{min:24,modus:'monat',fristZahl:1,fristEinheit:'monate'},strom:{min:12,modus:'monat',fristZahl:1,fristEinheit:'monate'},gas:{min:12,modus:'monat',fristZahl:1,fristEinheit:'monate'},streaming:{min:0,modus:'jederzeit',fristZahl:0,fristEinheit:'tage'},fitness:{min:12,modus:'monat',fristZahl:1,fristEinheit:'monate'},versicherung:{min:12,modus:'auto',ext:12,fristZahl:3,fristEinheit:'monate',intervall:12},sonstiges:{}};
+function rForm(){
+  const c=S.vertraege.find(x=>x.id===editId)||norm({name:'',kat:'handy',...VORSCHLAG.handy,betrag:''});
+  const opt=(o,v)=>Object.entries(o).map(([k,n])=>`<option value="${k}" ${String(k)===String(v)?'selected':''}>${esc(Array.isArray(n)?n[1]:n.n||n)}</option>`).join('');
+  $('#v-form').innerHTML=`<div class="head"><div><h1>${editId?'Vertrag bearbeiten':'Neuer Vertrag'}</h1><p>Pflicht sind nur Name, Kosten und Beginn. Den Rest kannst du später ergänzen.</p></div><button class="btn" data-go="vertraege">← Zurück</button></div>
+  <form id="vf" autocomplete="off">
+  <fieldset><legend>Was und wie teuer?</legend><div class="form">
+   <div><label for="f-name">Name *</label><input id="f-name" required value="${esc(c.name)}" placeholder="z. B. Handyvertrag"></div>
+   <div><label for="f-kat">Bereich</label><select id="f-kat">${opt(KAT,c.kat)}</select></div>
+   <div><label for="f-anbieter">Anbieter</label><input id="f-anbieter" value="${esc(c.anbieter)}" placeholder="z. B. Stadtwerke"></div>
+   <div><label for="f-betrag">Betrag in € *</label><input id="f-betrag" required inputmode="decimal" value="${c.betrag===''?'':String(c.betrag).replace('.',',')}" placeholder="19,99"></div>
+   <div><label for="f-intervall">Zahlweise</label><select id="f-intervall">${opt(INT,c.intervall)}</select></div>
+  </div></fieldset>
+  <fieldset><legend>Laufzeit und Kündigung</legend><div class="form">
+   <div><label for="f-start">Vertragsbeginn *</label><input id="f-start" type="date" required value="${esc(c.start)}"></div>
+   <div><label for="f-min">Mindestlaufzeit (Monate, 0 = keine)</label><input id="f-min" type="number" min="0" max="120" value="${c.min}"></div>
+   <div class="wide"><label for="f-modus">Was passiert nach der Mindestlaufzeit?</label><select id="f-modus">${opt(MODI,c.modus)}</select></div>
+   <div id="extbox"><label for="f-ext">Verlängert sich jeweils um (Monate)</label><input id="f-ext" type="number" min="1" max="60" value="${c.ext}"></div>
+   <div><label for="f-fristZahl">Kündigungsfrist</label><div class="row"><input id="f-fristZahl" type="number" min="0" max="365" value="${c.fristZahl}" style="max-width:90px"><select id="f-fristEinheit">${opt(EINH,c.fristEinheit)}</select></div></div>
+   <div><label for="f-warn">Warnen, so viele Tage vorher</label><input id="f-warn" type="number" min="1" max="365" value="${c.warn}"></div>
+  </div>
+  <div class="calc" id="calc" style="margin-top:14px"></div></fieldset>
+  <fieldset><legend>Für das Kündigungsschreiben</legend><div class="form">
+   <div><label for="f-kunde">Kundennummer</label><input id="f-kunde" value="${esc(c.kunde)}"></div>
+   <div><label for="f-vertragnr">Vertragsnummer</label><input id="f-vertragnr" value="${esc(c.vertragnr)}"></div>
+   <div class="wide"><label for="f-adresse">Adresse des Anbieters</label><textarea id="f-adresse" placeholder="Firma&#10;Straße Nr.&#10;PLZ Ort">${esc(c.adresse)}</textarea></div>
+   <div class="wide"><label for="f-notiz">Notiz</label><textarea id="f-notiz" style="min-height:60px">${esc(c.notiz)}</textarea></div>
+   <div class="wide"><label class="check"><input type="checkbox" id="f-gekuendigt" ${c.gekuendigt?'checked':''}> Schon gekündigt</label></div>
+   <div id="endbox"><label for="f-endet">Endet am</label><input id="f-endet" type="date" value="${esc(c.endet)}"></div>
+  </div></fieldset>
+  <div class="bar-acts"><button class="btn pri" type="submit">Speichern</button><button class="btn" type="button" data-go="vertraege">Abbrechen</button>${editId?'<button class="btn dan" type="button" id="del">Löschen</button>':''}</div>
+  </form>`;
+  const F=['name','kat','anbieter','betrag','intervall','start','min','modus','ext','fristZahl','fristEinheit','warn','kunde','vertragnr','adresse','notiz','endet'];
+  const lies=()=>{const o={id:editId||undefined};F.forEach(k=>o[k]=$('#f-'+k).value);o.gekuendigt=$('#f-gekuendigt').checked;return norm(o)};
+  const upd=()=>{
+    const x=lies(),r=rechne(x);$('#extbox').hidden=x.modus!=='auto';$('#endbox').hidden=!x.gekuendigt;
+    let h='<b>So rechnet die App:</b><dl style="margin-top:8px">';
+    h+=`<dt>Kosten</dt><dd>${eur.format(monat(x))} pro Monat · ${eur.format(monat(x)*12)} pro Jahr</dd>`;
+    if(r.art==='frist')h+=`<dt>Laufzeit endet</dt><dd>${de(r.ende)}${r.verl?' (nach Verlängerung)':''}</dd><dt>Spätester Kündigungstag</dt><dd style="color:var(${stufe(x,r).c==='--mute'?'--ink':stufe(x,r).c})">${de(r.letzter)} · noch ${r.tage} Tage</dd>`;
+    if(r.art==='jederzeit')h+=`<dt>Kündbar</dt><dd>jederzeit, mit ${fristText(r.f)} Frist</dd><dt>Ende frühestens</dt><dd>${de(r.ende)}</dd>`;
+    if(r.art==='gekuendigt')h+=`<dt>Status</dt><dd>gekündigt${r.ende?', endet am '+de(r.ende):''}</dd>`;
+    h+='</dl>';const g=gesetzHinweis(x);if(g)h+=`<div class="hint">${esc(g)} <button class="btn sm" type="button" id="uebern">Übernehmen</button></div>`;
+    h+='<p class="note" style="margin:10px 0 0">Wichtig: Die Kündigung muss beim Anbieter bis zu diesem Tag ankommen. Schicke sie lieber ein paar Tage früher.</p>';
+    $('#calc').innerHTML=h;const u=$('#uebern');if(u)u.onclick=()=>{$('#f-modus').value='monat';$('#f-fristZahl').value=1;$('#f-fristEinheit').value='monate';upd()};
+  };
+  $('#f-kat').onchange=()=>{const v=VORSCHLAG[$('#f-kat').value];Object.entries(v).forEach(([k,w])=>{const el=$('#f-'+k);if(el)el.value=w});upd()};
+  $('#vf').oninput=upd;$('#vf').onchange=upd;upd();
+  $('#vf').onsubmit=e=>{e.preventDefault();const x=lies();if(!$('#f-name').value.trim()){toast('Bitte einen Namen eingeben');return}
+    if(S.beispiel){S.beispiel=false}
+    const i=S.vertraege.findIndex(v=>v.id===x.id);if(i>=0)S.vertraege[i]=x;else S.vertraege.push(x);speichern();go('vertraege');toast('Gespeichert')};
+  const d=$('#del');if(d)d.onclick=()=>{if(d.dataset.sure){S.vertraege=S.vertraege.filter(v=>v.id!==editId);speichern();go('vertraege');toast('Gelöscht')}else{d.dataset.sure=1;d.textContent='Wirklich löschen? Nochmal tippen'}};
+}
+
+/* ---------- Fristen ---------- */
+function rFri(){
+  const X=S.vertraege.map(c=>({c,r:rechne(c)})).map(x=>({...x,s:stufe(x.c,x.r)}));
+  const G=[['jetzt','Jetzt handeln','--red','Höchstens 7 Tage bis zum letzten Kündigungstag.'],['bald','Bald','--gold','Innerhalb deiner Warnzeit.'],['spaeter','Später','--mute','Noch genug Zeit.'],['jederzeit','Jederzeit kündbar','--green','Keine Bindung mehr. Du kannst mit kurzer Frist kündigen.'],['gekuendigt','Gekündigt','--grey','Diese Verträge laufen aus.']];
+  let h=`<div class="head"><div><h1>Fristen</h1><p>Sortiert nach dem letzten Tag, an dem die Kündigung ankommen muss.</p></div><button class="btn" id="ics">Alle Fristen in den Kalender</button></div><div id="icsfb"></div>`;
+  G.forEach(([k,n,col,d])=>{const L=X.filter(x=>x.s.g===k).sort((a,b)=>(a.r.letzter||a.r.ende||0)-(b.r.letzter||b.r.ende||0));if(!L.length)return;
+    h+=`<div class="group"><h2><span style="color:var(${col})">●</span> ${n} <span class="n">${L.length}</span></h2><p class="note">${d}</p><div class="list">${L.map(x=>itemHtml(x.c)).join('')}</div></div>`});
+  if(!S.vertraege.length)h+='<div class="card empty">Noch keine Verträge eingetragen.</div>';
+  h+='<p class="note">Die Kalender-Datei enthält für jeden Vertrag mit fester Frist einen Termin am letzten Kündigungstag – mit Erinnerung so viele Tage vorher, wie du eingestellt hast. Öffne sie am Handy oder PC, dann landet alles in deinem Kalender.</p>';
+  $('#v-fristen').innerHTML=h;
+  $('#ics').onclick=()=>{
+    const p=n=>String(n).padStart(2,'0'),dt=d=>`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}`,clean=s=>String(s).replace(/[\\,;]/g,m=>'\\'+m).replace(/\n/g,'\\n');
+    const now=new Date(),stamp=now.toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+    const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Vertrags-Waechter//DE','CALSCALE:GREGORIAN'];
+    X.filter(x=>x.r.art==='frist').forEach(x=>{L.push('BEGIN:VEVENT','UID:'+x.c.id+'-'+dt(x.r.letzter)+'@vertraege.kompassapps.de','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+dt(x.r.letzter),'DTEND;VALUE=DATE:'+dt(addD(x.r.letzter,1)),'SUMMARY:'+clean('Letzter Tag: '+x.c.name+' kündigen'),'DESCRIPTION:'+clean(`${x.c.anbieter} · Vertrag endet am ${de(x.r.ende)} · Kündigungsfrist ${fristText(x.r.f)} · Kundennummer ${x.c.kunde||'–'}`),'BEGIN:VALARM','TRIGGER:-P'+x.c.warn+'D','ACTION:DISPLAY','DESCRIPTION:'+clean(x.c.name+': Kündigungsfrist läuft bald ab'),'END:VALARM','END:VEVENT')});
+    L.push('END:VCALENDAR');datei('vertrags-fristen.ics',L.join('\r\n'),'text/calendar',$('#icsfb'));
+  };
+}
+
+/* ---------- Datei / Kopieren ---------- */
+function kopieren(text){
+  const ok=()=>toast('Kopiert');
+  try{navigator.clipboard.writeText(text).then(ok,()=>alt())}catch(e){alt()}
+  function alt(){const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();try{document.execCommand('copy');ok()}catch(e){toast('Bitte von Hand markieren und kopieren')}t.remove()}
+}
+let DL=null;try{window.claude&&window.claude.use&&window.claude.use('downloads').then(d=>{DL=d}).catch(()=>{})}catch(e){}
+function zeigeText(name,text,box,msg){if(!box)return;box.innerHTML=`<div class="card fallback" style="margin:10px 0 14px"><b>${esc(msg)}</b><p class="note">Kopiere den Text und speichere ihn als Datei mit dem Namen ${esc(name)}.</p><textarea readonly></textarea><button class="btn sm" type="button">Text kopieren</button></div>`;box.querySelector('textarea').value=text;box.querySelector('button').onclick=()=>kopieren(text)}
+function datei(name,text,type,box){
+  if(box)box.innerHTML='';
+  if(DL&&/\.(json|txt)$/.test(name)){DL.save({filename:name,data:text}).then(()=>toast('Datei gespeichert')).catch(e=>{if(!e||e.code!=='declined')zeigeText(name,text,box,'Speichern hat hier nicht geklappt.')});return}
+  if(window.claude){zeigeText(name,text,box,'In dieser Vorschau kann diese Datei nicht direkt gespeichert werden.');return}
+  try{const b=new Blob([text],{type:type+';charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('Download gestartet')}catch(e){zeigeText(name,text,box,'Download hat nicht geklappt.')}
+}
+
+
+/* ---------- Kündigung ---------- */
+function brief(){
+  const v=id=>($('#'+id)||{}).value||'';
+  const c=S.vertraege.find(x=>x.id===v('k-vertrag'));
+  const art=v('k-art'),a=S.absender,datum=parse(v('k-zum'));
+  const ort=(a.ort||'').replace(/^\d+\s*/,'')||'Ort';
+  const L=[];
+  [a.name||'Vorname Nachname',a.strasse||'Straße Hausnummer',a.ort||'PLZ Ort'].forEach(x=>L.push(x));if(a.email)L.push(a.email);
+  L.push('','',v('k-empf')||((c&&c.anbieter)||'Anbieter')+'\nAdresse des Anbieters','','',`${ort}, ${de(heute())}`,'');
+  L.push(`Kündigung ${c?'meines Vertrags „'+c.name+'“':'meines Vertrags'}`);
+  if(c&&c.kunde)L.push('Kundennummer: '+c.kunde);if(c&&c.vertragnr)L.push('Vertragsnummer: '+c.vertragnr);
+  if(c&&c.kat==='handy'&&v('k-rufnr'))L.push('Rufnummer: '+v('k-rufnr'));
+  L.push('','Sehr geehrte Damen und Herren,','');
+  const zum=datum?de(datum):'nächstmöglichen Termin';
+  if(art==='ordentlich')L.push(`hiermit kündige ich den oben genannten Vertrag fristgerecht zum ${zum}, hilfsweise zum nächstmöglichen Termin.`);
+  if(art==='preis'){const pe=parse(v('k-pe'));L.push(`hiermit kündige ich den oben genannten Vertrag wegen der von Ihnen mitgeteilten Preiserhöhung${pe?' zum '+de(pe):''}. Ich nutze damit mein Sonderkündigungsrecht. Die Kündigung soll wirksam werden, bevor die neuen Preise gelten, hilfsweise zum nächstmöglichen Termin.`)}
+  if(art==='umzug'){L.push(`hiermit kündige ich den oben genannten Vertrag wegen meines Umzugs zum ${zum}, hilfsweise zum nächstmöglichen Termin.`);if(v('k-neu'))L.push('','Meine neue Anschrift lautet: '+v('k-neu').replace(/\n/g,', ')+'.');if(c&&(c.kat==='internet'||c.kat==='handy'))L.push('','Falls Sie Ihre Leistung an meiner neuen Anschrift nicht in gleicher Weise anbieten können, kündige ich nach § 60 Telekommunikationsgesetz mit einer Frist von einem Monat.')}
+  if(art==='wichtig'){L.push('hiermit kündige ich den oben genannten Vertrag außerordentlich aus wichtigem Grund mit sofortiger Wirkung, hilfsweise zum nächstmöglichen Termin.');if(v('k-grund'))L.push('','Grund: '+v('k-grund'))}
+  const ch=id=>$('#'+id)&&$('#'+id).checked;
+  if(ch('k-sepa'))L.push('','Das erteilte SEPA-Lastschriftmandat widerrufe ich zum Vertragsende.');
+  if(ch('k-mitnahme')&&c&&c.kat==='handy')L.push('','Ich möchte meine Rufnummer zu einem anderen Anbieter mitnehmen. Bitte bereiten Sie die Rufnummernmitnahme vor.');
+  if(ch('k-werbung'))L.push('','Der Nutzung meiner Daten für Werbung widerspreche ich. Bitte sehen Sie von Anrufen ab, mit denen Sie mich als Kunden zurückgewinnen wollen.');
+  L.push('','Bitte bestätigen Sie mir den Eingang dieser Kündigung und das genaue Vertragsende schriftlich.','','Mit freundlichen Grüßen','','',a.name||'Vorname Nachname');
+  return L.join('\n')
+}
+function rKue(){
+  if(!S.vertraege.find(x=>x.id===kVertrag))kVertrag=(S.vertraege[0]||{}).id||'';
+  const c=S.vertraege.find(x=>x.id===kVertrag),r=c?rechne(c):null,a=S.absender;
+  const zum=r&&r.ende?iso(r.ende):'';
+  $('#v-kuendigen').innerHTML=`<div class="head"><div><h1>Kündigung schreiben</h1><p>Felder ausfüllen, Brief rechts prüfen, dann kopieren, drucken oder speichern.</p></div></div>
+  <div class="letterwrap"><div>
+  <fieldset><legend>Welcher Vertrag?</legend><div class="form">
+   <div class="wide"><label for="k-vertrag">Vertrag</label><select id="k-vertrag">${S.vertraege.map(x=>`<option value="${x.id}" ${x.id===kVertrag?'selected':''}>${esc(x.name)}${x.anbieter?' – '+esc(x.anbieter):''}</option>`).join('')||'<option value="">(noch keine Verträge – Brief geht trotzdem)</option>'}</select></div>
+   <div class="wide"><label for="k-art">Art der Kündigung</label><select id="k-art"><option value="ordentlich">Normal, zum Ende der Laufzeit (fristgerecht)</option><option value="preis">Wegen Preiserhöhung (Sonderkündigung)</option><option value="umzug">Wegen Umzug</option><option value="wichtig">Aus wichtigem Grund (fristlos)</option></select></div>
+   <div id="b-zum"><label for="k-zum">Kündigen zum</label><input id="k-zum" type="date" value="${zum}"></div>
+   <div id="b-pe" hidden><label for="k-pe">Neue Preise gelten ab</label><input id="k-pe" type="date"></div>
+   <div id="b-neu" class="wide" hidden><label for="k-neu">Neue Anschrift</label><textarea id="k-neu" style="min-height:60px"></textarea></div>
+   <div id="b-grund" class="wide" hidden><label for="k-grund">Grund (kurz)</label><textarea id="k-grund" style="min-height:60px" placeholder="z. B. lange Krankheit, Attest liegt bei"></textarea></div>
+   ${c&&c.kat==='handy'?'<div><label for="k-rufnr">Rufnummer</label><input id="k-rufnr" inputmode="tel"></div>':''}
+   <div class="wide"><label for="k-empf">An (Anbieter)</label><textarea id="k-empf">${esc(c?(c.adresse||c.anbieter):'')}</textarea></div>
+  </div>${r&&r.art==='frist'?`<p class="note" style="margin:10px 0 0">Laut deinen Angaben muss die Kündigung bis <b>${de(r.letzter)}</b> ankommen.</p>`:''}</fieldset>
+  <fieldset><legend>Absender (du)</legend><div class="form">
+   <div><label for="a-name">Name</label><input id="a-name" value="${esc(a.name)}" autocomplete="name"></div>
+   <div><label for="a-strasse">Straße und Nr.</label><input id="a-strasse" value="${esc(a.strasse)}" autocomplete="street-address"></div>
+   <div><label for="a-ort">PLZ und Ort</label><input id="a-ort" value="${esc(a.ort)}"></div>
+   <div><label for="a-email">E-Mail (freiwillig)</label><input id="a-email" type="email" value="${esc(a.email)}"></div>
+  </div><p class="note" style="margin:10px 0 0">Wird nur auf diesem Gerät gespeichert.</p></fieldset>
+  <fieldset><legend>Zusätze</legend>
+   <label class="check"><input type="checkbox" id="k-sepa" checked> Lastschrift zum Vertragsende widerrufen</label>
+   <label class="check"><input type="checkbox" id="k-werbung" checked> Werbung und Rückhol-Anrufen widersprechen</label>
+   ${c&&c.kat==='handy'?'<label class="check"><input type="checkbox" id="k-mitnahme"> Rufnummer mitnehmen</label>':''}
+  </fieldset>
+  </div>
+  <div class="paperbox"><div class="paper" id="paper"></div>
+   <div class="bar-acts"><button class="btn pri" id="k-copy">Text kopieren</button><button class="btn" id="k-print">Drucken</button><button class="btn" id="k-txt">Als Datei speichern</button>${c&&!c.gekuendigt?`<button class="btn" data-act="gekuendigt" data-id="${c.id}">Als gekündigt markieren</button>`:''}</div>
+   <div id="kfb"></div>
+   <div class="card" style="margin-top:14px"><h3 style="margin-bottom:8px">So verschickst du die Kündigung</h3><ul style="margin:0;padding-left:18px;font-size:15px">
+    <li><b>Online-Kündigungsknopf:</b> Hast du online abgeschlossen, muss es auf der Webseite einen Knopf „Verträge hier kündigen“ geben.</li>
+    <li><b>E-Mail reicht</b> bei Verträgen ab 1. Oktober 2021 (Textform). Speichere die Antwort.</li>
+    <li><b>Ganz sicher:</b> Einwurf-Einschreiben oder Fax mit Sendebericht. Dann kannst du den Zugang beweisen.</li>
+    <li>Kommt keine Bestätigung innerhalb von 2 Wochen: nachfragen.</li></ul></div>
+  </div></div>`;
+  const art=()=>{const t=$('#k-art').value;$('#b-pe').hidden=t!=='preis';$('#b-neu').hidden=t!=='umzug';$('#b-grund').hidden=t!=='wichtig';$('#b-zum').hidden=t==='preis'||t==='wichtig'};
+  const upd=()=>{['name','strasse','ort','email'].forEach(k=>S.absender[k]=$('#a-'+k).value);speichern();art();$('#paper').textContent=brief()};
+  $('#v-kuendigen').oninput=upd;$('#v-kuendigen').onchange=e=>{if(e.target.id==='k-vertrag'){kVertrag=e.target.value;rKue()}else upd()};
+  upd();
+  $('#k-copy').onclick=()=>kopieren(brief());
+  $('#k-print').onclick=()=>{try{window.print()}catch(e){}};
+  $('#k-txt').onclick=()=>datei('kuendigung-'+(c?c.name.toLowerCase().replace(/[^a-z0-9äöüß]+/g,'-'):'vertrag')+'.txt',brief(),'text/plain',$('#kfb'));
+}
+
+/* ---------- Regeln ---------- */
+const REGELN=[
+ ['--green','Nach der Mindestlaufzeit: monatlich kündbar','<p>Das <b>Gesetz für faire Verbraucherverträge</b> gilt für Verträge, die du <b>seit dem 1. März 2022</b> abgeschlossen hast – zum Beispiel Fitnessstudio, Streaming, Zeitschriften, Strom und Gas.</p><ul><li>Die erste Laufzeit darf höchstens <b>2 Jahre</b> sein.</li><li>Danach verlängert sich der Vertrag nicht mehr um ein ganzes Jahr. Er läuft weiter, aber du kannst <b>jederzeit mit höchstens 1 Monat Frist</b> kündigen.</li><li>Die Kündigungsfrist zum Ende der ersten Laufzeit darf höchstens 1 Monat sein.</li></ul>','§ 309 Nr. 9 BGB'],
+ ['--cyan','Handy und Internet','<p>Hier gilt das <b>Telekommunikationsgesetz</b>. Seit dem <b>1. Dezember 2021</b> gilt für <b>alle</b> Verträge, auch für alte:</p><ul><li>Mindestlaufzeit höchstens 24 Monate.</li><li>Danach jederzeit mit <b>1 Monat Frist</b> kündbar.</li><li>Ziehst du um und der Anbieter kann am neuen Ort nicht liefern, kannst du mit 1 Monat Frist kündigen.</li><li>Deine Rufnummer kannst du zum neuen Anbieter mitnehmen.</li></ul>','§§ 56, 59, 60 TKG'],
+ ['--gold','Strom und Gas','<ul><li><b>Grundversorgung</b> (der Standard-Tarif der Stadtwerke): jederzeit mit <b>2 Wochen</b> Frist kündbar.</li><li><b>Sondertarif</b> ab 1. März 2022: nach der ersten Laufzeit monatlich kündbar. Bei älteren Verträgen können noch die alten Regeln gelten – schau in den Vertrag.</li><li><b>Preiserhöhung:</b> Der Anbieter muss sie vorher ankündigen. Dann darfst du außerordentlich kündigen (Sonderkündigungsrecht).</li></ul>','§ 20 StromGVV / GasGVV, § 41 EnWG'],
+ ['--violet','Versicherungen sind anders','<p>Für Versicherungen gilt das faire Verbraucherverträge-Gesetz <b>nicht</b>.</p><ul><li>Meist verlängern sie sich um <b>1 Jahr</b>, wenn du nicht kündigst.</li><li>Typische Frist: <b>3 Monate</b> vor Ende des Versicherungsjahres.</li><li><b>Kfz-Versicherung:</b> meist 1 Monat vor Ablauf – bei Jahresbeginn also bis 30. November.</li><li>Nach einer <b>Beitragserhöhung</b> oder einem <b>Schadensfall</b> darfst du meist außerordentlich kündigen.</li></ul>','§ 11 VVG, § 40 VVG'],
+ ['--blue','Online kündigen: der Kündigungsknopf','<p>Seit dem <b>1. Juli 2022</b> muss jede Webseite, auf der man einen Vertrag abschließen kann, einen gut sichtbaren Knopf zum Kündigen haben („Verträge hier kündigen“).</p><ul><li>Danach bekommst du sofort eine Bestätigung per E-Mail.</li><li>Fehlt der Knopf, darfst du laut Gesetz jederzeit ohne Frist kündigen.</li></ul>','§ 312k BGB'],
+ ['--pink','E-Mail reicht oft','<p>Bei Verträgen ab dem <b>1. Oktober 2021</b> darf der Anbieter für die Kündigung nicht mehr als die <b>Textform</b> verlangen. Eine E-Mail genügt also.</p><p>Wichtig ist, dass du beweisen kannst, dass die Kündigung angekommen ist. Hebe Bestätigungen gut auf.</p>','§ 309 Nr. 13 BGB'],
+ ['--orange','Außerordentlich kündigen','<p>Aus einem <b>wichtigen Grund</b> darfst du auch ohne Frist kündigen, wenn dir das Weitermachen nicht zuzumuten ist. Beispiele:</p><ul><li>lange Krankheit, die Sport unmöglich macht (Attest)</li><li>der Anbieter liefert dauerhaft nicht, was versprochen ist</li></ul><p>Ein Umzug allein reicht beim Fitnessstudio meist <b>nicht</b>.</p>','§ 314 BGB'],
+ ['--grey','So rechnet die App','<ul><li><b>Laufzeit-Ende:</b> Beginn plus Mindestlaufzeit (bzw. plus Verlängerungen).</li><li><b>Letzter Kündigungstag:</b> Laufzeit-Ende minus Kündigungsfrist. Bis dahin muss die Kündigung <b>beim Anbieter ankommen</b>.</li><li>Steht in deinem Vertrag etwas anderes, gilt dein Vertrag.</li></ul><p>Diese Seite ist eine einfache Hilfe und <b>keine Rechtsberatung</b>. Stand: Dezember 2026. Hilfe bekommst du bei der Verbraucherzentrale.</p>','verbraucherzentrale.de']
+];
+function rReg(){
+  $('#v-regeln').innerHTML=`<div class="head"><div><h1>Regeln in Deutschland</h1><p>Das Wichtigste zum Kündigen – kurz und einfach.</p></div></div><div class="rules">${REGELN.map(([c,t,b,s])=>`<div class="card rule" style="--c:var(${c})"><h3>${t}</h3>${b}<div class="src">Quelle: ${s}</div></div>`).join('')}</div>`;
+}
+
+/* ---------- Daten ---------- */
+let importDaten=null;
+function rDat(){
+  $('#v-daten').innerHTML=`<div class="head"><div><h1>Deine Daten</h1><p>Alles bleibt auf diesem Gerät. Nichts wird ins Internet geschickt.</p></div></div>
+  <div class="bento k4">
+   <div class="card"><h2>Sichern (Export)</h2><p>Speichert alle Verträge und deinen Absender als Datei. Lege sie z. B. in deine Cloud oder schick sie dir selbst.</p><p class="note">Letzter Export: ${S.letzterExport?de(parse(S.letzterExport)):'noch nie'}</p><button class="btn pri" id="exp">Als Datei speichern</button><div id="expfb"></div></div>
+   <div class="card"><h2>Laden (Import)</h2><p>Lädt eine gesicherte Datei – auch auf einem anderen Gerät.</p><button class="btn" id="imp">Datei auswählen</button>
+    <details style="margin-top:12px"><summary class="note" style="cursor:pointer">Oder Text einfügen</summary><textarea id="imptext" placeholder="Inhalt der Datei hier einfügen" style="margin-top:8px"></textarea><button class="btn sm" id="imptextbtn" style="margin-top:8px">Text prüfen</button></details>
+    <div id="impbox"></div></div>
+   <div class="card"><h2>Kalender</h2><p>Alle Fristen als Termine mit Erinnerung – für Handy-Kalender, Outlook oder Google.</p><button class="btn" data-go="fristen">Zu den Fristen</button></div>
+   <div class="card"><h2>Neu anfangen</h2><p>Löscht alle Verträge auf diesem Gerät. Mache vorher einen Export.</p><div class="bar-acts" style="margin-top:0"><button class="btn dan" id="clr">Alles löschen</button><button class="btn" id="bsp">Beispiele laden</button></div></div>
+  </div>
+  <p class="note">Gespeichert wird im Speicher deines Browsers. Löschst du die Browserdaten oder nutzt du ein privates Fenster, sind die Einträge weg – darum ab und zu sichern.</p>`;
+  $('#exp').onclick=()=>{S.letzterExport=iso(heute());speichern();datei('vertraege-'+iso(heute())+'.json',JSON.stringify({app:'Vertrags-Wächter',version:1,exportiert:iso(heute()),vertraege:S.vertraege,absender:S.absender},null,1),'application/json',$('#expfb'))};
+  $('#imp').onclick=()=>$('#importfile').click();
+  $('#imptextbtn').onclick=()=>pruefen($('#imptext').value);
+  const clr=$('#clr');clr.onclick=()=>{if(clr.dataset.sure){S.vertraege=[];S.beispiel=false;speichern();toast('Alles gelöscht');rDat()}else{clr.dataset.sure=1;clr.textContent='Wirklich alles löschen?'}};
+  $('#bsp').onclick=()=>{S.vertraege=S.vertraege.concat(beispiele());S.beispiel=true;speichern();toast('Beispiele geladen');go('uebersicht')};
+}
+function pruefen(text){
+  const box=$('#impbox');
+  try{const j=JSON.parse(text);const L=Array.isArray(j)?j:j.vertraege;if(!Array.isArray(L))throw 0;importDaten={L:L.map(norm),abs:j.absender||null};
+    box.innerHTML=`<div class="hint" style="border-color:var(--green)"><b>${importDaten.L.length} Verträge gefunden.</b> Was soll passieren?<div class="bar-acts"><button class="btn pri sm" id="imr">Ersetzen</button><button class="btn sm" id="ima">Dazunehmen</button></div></div>`;
+    $('#imr').onclick=()=>fertig(true);$('#ima').onclick=()=>fertig(false);
+  }catch(e){box.innerHTML='<div class="hint" style="border-color:var(--red)">Das ist keine gültige Datei vom Vertrags-Wächter.</div>'}
+}
+function fertig(ersetzen){
+  const ids=new Set(S.vertraege.map(c=>c.id));
+  S.vertraege=ersetzen?importDaten.L:S.vertraege.concat(importDaten.L.map(c=>ids.has(c.id)?{...c,id:uid()}:c));
+  if(importDaten.abs&&(ersetzen||!S.absender.name))S.absender=importDaten.abs;
+  S.beispiel=false;speichern();toast(importDaten.L.length+' Verträge geladen');go('uebersicht')
+}
+$('#importfile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{go('daten');pruefen(r.result)};r.readAsText(f);e.target.value=''};
+
+/* ---------- Suche Seitenleiste ---------- */
+$('#suche').oninput=()=>{const q=$('#suche').value.toLowerCase().trim();$('#hits').innerHTML=q?S.vertraege.filter(c=>(c.name+' '+c.anbieter).toLowerCase().includes(q)).slice(0,8).map(c=>`<button data-act="edit" data-id="${c.id}">${esc(c.name)} · ${eur.format(c.betrag)}</button>`).join('')||'<span class="note">Nichts gefunden</span>':''};
+
+/* ---------- Start ---------- */
+const start=(location.hash||'').slice(1);
+go(VIEWS.some(v=>v[0]===start)?start:'uebersicht',false);
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(VIEWS.some(v=>v[0]===h)&&h!==aktiv)go(h,false)});
+if('serviceWorker' in navigator&&/kompassapps\.de$/.test(location.hostname)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
