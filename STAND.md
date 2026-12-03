@@ -7,6 +7,7 @@ Zuletzt bearbeitet: 03.12.2026
 - Getestet: Handy 390 px und PC 1280 px, Dunkel und Hell, kein seitliches Verrutschen, keine Fehler in der Konsole; Brief, Kalender-Export und Export→Import geprüft
 - Als Artefakt veröffentlicht (Version 2, mit Download-Funktion)
 - Webseiten-Dateien vorbereitet: index.html, manifest.json, Symbole, sw.js, CNAME, favicon.svg
+- 03.12.2026: Repo BayTek1982/vertraege angelegt (Tekin), DNS bei INWX eingetragen (Tekin), alle Dateien auf main hochgeladen
 
 ## Entschieden (mit Grund)
 - Werkzeug statt Lern-App: keine Lektionen, kein Quiz, keine Shorts/Reels (Wunsch von Tekin)
@@ -17,19 +18,17 @@ Zuletzt bearbeitet: 03.12.2026
 - Quelle für die Webseite ist app.html; index.html entsteht mit `./build-index.sh`
 
 ## Offen / als Nächstes
-1. Nach Tekins „erledigt“: Repo BayTek1982/vertraege hinzufügen, Dateien pushen, GitHub Pages einschalten
-2. HTTPS erzwingen (Pages-Einstellung), Seite am Handy installieren und testen
-3. Ideen für später: Preisvergleich-Hinweise, Erinnerung per Benachrichtigung, Sonderkündigung Versicherung im Brief
+1. GitHub Pages einschalten (Tekin, Claude darf die Einstellung nicht ändern): Branch main, Ordner / (root), Domain vertraege.kompassapps.de, HTTPS erzwingen
+2. Danach die Seite am Handy öffnen, installieren („Zum Startbildschirm“) und kurz testen (ungeprüft)
+3. Ideen für später: Erinnerung per Benachrichtigung, Sonderkündigung Versicherung im Brief
 
 ## Warten auf Tekin
-- Leeres Repo „vertraege“ auf GitHub anlegen
-- CNAME-Eintrag „vertraege“ → baytek1982.github.io bei INWX
+- Pages-Einstellung: https://github.com/BayTek1982/vertraege/settings/pages
 
 ## Verbrauch bisher
 - 03.12.2026 · Konzept, Bau, Test, Artefakt, Webseiten-Dateien · Opus, Stärke niedrig · geschätzt ca. 15–25 % eines 5-Stunden-Fensters (nicht gemessen)
 
 ## Wo liegt was
-- App-Ordner: /home/user/vertraege (Cloud-Sitzung, wird nach dem Hochladen im Repo gesichert)
+- App-Ordner = Repo https://github.com/BayTek1982/vertraege (Quelle app.html, index.html mit ./build-index.sh bauen)
 - Artefakt: https://claude.ai/artifact/LYqU856J4YTqb46wi2AtCJ
 - Webseite (geplant): https://vertraege.kompassapps.de
-- Repo (geplant): https://github.com/BayTek1982/vertraege
